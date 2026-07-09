@@ -15,4 +15,4 @@ MonoBehaviour:
   size: {x: 5, y: 3}
   holeSize: {x: 1.27, y: 2}
   depth: 0.5
-  pivotPosition: 0
+  pivotPosition: 2

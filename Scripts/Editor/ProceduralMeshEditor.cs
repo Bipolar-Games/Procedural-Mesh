@@ -63,7 +63,7 @@ namespace Bipolar.ProceduralMeshes.Editor
 
         public void Dispose()
         {
-            meshPreview.Dispose();
+            meshPreview?.Dispose();
             meshPreview = null;
         }
     }
