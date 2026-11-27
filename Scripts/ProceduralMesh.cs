@@ -58,6 +58,7 @@ namespace Bipolar.ProceduralMeshes
             {
                 sharedMesh = new Mesh
                 {
+                    name = $"{name} (Shared)",
                     hideFlags = HideFlags.HideAndDontSave
                 };
             }
