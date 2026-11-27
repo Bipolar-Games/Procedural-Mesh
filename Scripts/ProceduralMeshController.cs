@@ -1,10 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.Design;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using UnityPipeline.Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Bipolar.ProceduralMeshes
 {
+    [ExecuteAlways]
     [AddComponentMenu("Bipolar/Procedural Mesh Controller")]
     public sealed class ProceduralMeshController : MonoBehaviour
     {
@@ -43,18 +43,18 @@ namespace Bipolar.ProceduralMeshes
             get => isDetached;
             set
             {
-                isDetached = value;
-                if (isDetached)
+                if (value && isDetached == false)
                     Detach();
-                else
+                else if (isDetached && value == false)
                     Attach();
+                isDetached = value;
             }
         }
 
         private void Reset()
         {
-            GetComponentsInChildren(meshFilters);
             GetComponentsInChildren(meshColliders);
+            GetComponentsInChildren(meshFilters);
         }
 
         private void Awake()
@@ -64,27 +64,52 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnEnable()
         {
-
+            RefreshMesh();
         }
 
         [ContextMenu("Refresh Mesh")]
-        private void Refresh() => Refresh(source);
-
-        private void Refresh(ProceduralMesh mesh)
+        public void Refresh()
         {
-            if (this == null && source)
+            if (source == null)
             {
-                source.OnChanged -= Refresh;
+                Debug.LogError("ProceduralMeshController: No source mesh assigned.", this);
                 return;
             }
-      
-            if (enabled && source)
+            RefreshMesh();
+        }
+
+        private void RefreshMesh()
+        {
+            if (source == null)
+                return;
+
+            if (IsDetached)
+            {
+            }
+            else
+            {
+                var sharedMesh = source.GetSharedMesh();
+                foreach (var meshFilter in meshFilters)
+                    meshFilter.sharedMesh = sharedMesh;
+
+                foreach (var meshCollider in meshColliders)
+                {
+                    meshCollider.sharedMesh = null;
+                    meshCollider.sharedMesh = sharedMesh;
+                }
+
+            }
+
+
+
+
+            if (enabled)
             {
                 //source.BuildMesh(Mesh);
                 // Mesh.name = source.name + " Generated";
 
                 foreach (var meshFilter in meshFilters) ;
-                   // meshFilter.sharedMesh = Mesh;
+                // meshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
         }
@@ -107,7 +132,7 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnValidate()
         {
-            Refresh();
+            RefreshMesh();
         }
     }
 }

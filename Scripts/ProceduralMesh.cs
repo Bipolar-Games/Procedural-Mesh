@@ -14,14 +14,7 @@ namespace Bipolar.ProceduralMeshes
 
         public Mesh GetSharedMesh()
         {
-            if (sharedMesh == null)
-            {
-                sharedMesh = new Mesh
-                {
-                    hideFlags = HideFlags.HideAndDontSave
-                };
-            }
-            BuildMesh(sharedMesh);
+            RebuildSharedMesh();
             return sharedMesh;
         }
 
@@ -29,10 +22,24 @@ namespace Bipolar.ProceduralMeshes
         {
             Validate();
             MarkDirty();
+            RebuildSharedMesh();
             OnChanged?.Invoke(this);
         }
 
         protected void MarkDirty() => Version++;
+
+        private void RebuildSharedMesh()
+        {
+            if (sharedMesh == null)
+            {
+                sharedMesh = new Mesh
+                {
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+            }
+            sharedMesh.Clear();
+            BuildMesh(sharedMesh);
+        }
 
         private Mesh sharedMesh;
     }

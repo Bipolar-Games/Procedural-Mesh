@@ -14,6 +14,7 @@ namespace Bipolar.ProceduralMeshes.Editor
             base.OnInspectorGUI();
             serializedObject.Update();
 
+            EditorGUILayout.Space();
             EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
             var proceduralMeshProperty = serializedObject.FindProperty(ProceduralMeshPropertyName);
