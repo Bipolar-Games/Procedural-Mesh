@@ -1,6 +1,6 @@
 # Moduł Procedural Mesh (Unity): założenia projektu i lista tasków
 
-Aktualizacja: 2026-11-27. Stan kodu opisano na podstawie plików na gałęzi `advanced-fixes` (commit `64180c8` i niezacommitowane wtedy zmiany w `Scripts/`). Kodu nie sprawdzono pod kątem kompilacji ani działania w Unity.
+Aktualizacja: 2026-11-27. Stan kodu opisano na podstawie plików na gałęzi `advanced-fixes`, razem z niezacommitowaną wtedy synchronizacją kontrolera. Oba assembly modułu skompilowano poza edytorem; działania w Unity nie sprawdzono.
 
 Oznaczenia: **(propozycja)** to szczegół, który nie został jeszcze osobno potwierdzony. **(otwarte)** wymaga decyzji.
 
@@ -59,8 +59,9 @@ Dwie niezależne zasady:
 
 - Wyłączenie nie niszczy własnego mesha, więc zamrożony kształt przetrwa wyłączenie i włączenie (np. pooling).
 - Cel usunięty z listy też traci mesh kontrolera.
-- **(propozycja)** Przy zdejmowaniu ustawiać `null` tylko tam, gdzie nadal siedzi mesh tego kontrolera.
-- **(propozycja)** Żeby wykryć usunięcie z listy, pamiętać cele, którym przypisano mesh (np. w drugiej, ukrytej liście).
+- Przy zdejmowaniu kontroler ustawia `null` tylko tam, gdzie nadal siedzi mesh, który sam przypisał.
+- Żeby wykryć usunięcie z listy, pamięta cele, którym przypisał mesh (`MeshTargets<T>`, osobno dla filtrów i colliderów; bez serializacji, bo `OnDisable` zdejmuje wszystko).
+- Włączony kontroler przywraca swój mesh celowi z listy, któremu coś podmieniło mesh.
 
 Attach / Detach:
 
@@ -95,12 +96,13 @@ Kontroler ma `[ExecuteAlways]` i sprawdza `Version` assetu. Przebieg synchroniza
 - W grze collidery aktualizuje `FixedUpdate`. Filtry i collidery mają osobno zapamiętane wersje.
 - `MeshCollider` nie przebudowuje się sam: przypisanie to `sharedMesh = null`, a potem nowy mesh.
 - `OnEnable` i `OnDisable` od razu przypisują i zdejmują mesh.
-- `OnValidate` kontrolera tylko oznacza potrzebę synchronizacji i zamawia aktualizację; nie przypisuje mesha.
-- **(propozycja)** Publiczna metoda natychmiastowej synchronizacji, np. gdy zaraz po zmianie potrzebny jest raycast.
+- `OnValidate` kontrolera zmienia tylko stan i w edit mode zamawia aktualizację; nie przypisuje mesha.
+- Publiczne `Refresh()` synchronizuje cele natychmiast, np. gdy zaraz po zmianie potrzebny jest raycast. Korzystają z niego też setter `Source`, Detach i Attach. Przy wyłączonym kontrolerze i wewnątrz `OnValidate` nic nie robi.
+- Gdy `Time.timeScale` wynosi 0, `FixedUpdate` nie działa, więc collidery zmienia wtedy tylko `Refresh()`.
 - Opcjonalna optymalizacja: `Physics.BakeMesh` w Jobie i `MeshColliderCookingOptions`.
 - Uproszczony collider: drugi kontroler z innym assetem.
 
-**(otwarte)** Wersja kontrolera. Pierwotny wzór `IsDetached ? stamp : source.Version + stamp` może dać dwa razy tę samą liczbę (np. wersja assetu 1 i `stamp` 0, a po Detach `stamp` 1) i błędnie reaguje na zmianę `source`. Propozycja: własny licznik kontrolera, zwiększany przy każdej zauważonej zmianie (wersji assetu, `source`, stanu).
+Kontroler nie ma publicznej wersji ani `stamp`. Zmianę wykrywa po parze: obiekt `CurrentMesh` i wersja assetu (w stanie detached 0).
 
 ### 2.5 Event `OnMeshChanged`
 
@@ -182,12 +184,12 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] `startDetached` przez setter w `Awake`.
 - [ ] Tooltip dla `startDetached` ("odpala Detach po wejściu w Play Mode").
 - [x] Sprzątanie własnego mesha w `OnDestroy`.
-- [ ] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
-- [ ] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha (jest tylko przypisanie).
-- [ ] Wykrywanie dodanych i usuniętych celów.
-- [ ] Zmiana `source` aktualizuje cele (setter wysyła tylko event).
-- [ ] `OnMeshChanged` zgodnie z tabelą w 2.5.
-- [ ] Usunąć pustą pętlę `foreach` i zakomentowany kod w `RefreshMesh`.
+- [x] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
+- [x] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha.
+- [x] Wykrywanie dodanych i usuniętych celów.
+- [x] Zmiana `source` aktualizuje cele.
+- [x] `OnMeshChanged` zgodnie z tabelą w 2.5.
+- [x] Usunąć pustą pętlę `foreach` i zakomentowany kod.
 
 ### Przykłady
 
@@ -204,7 +206,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Testy w Unity
 
-- [ ] Kompilacja modułu.
+- [ ] Kompilacja modułu w edytorze Unity (poza edytorem oba assembly się kompilują).
 - [ ] Zmiana parametru w inspektorze assetu, Undo i Redo, tryb edycji prefaba, collidery w edit mode.
 - [ ] Zmiana kodu budującego i rekompilacja: widać nową geometrię.
 - [ ] Rekompilacja, wejście i wyjście z Play Mode, zapis i wczytanie sceny (brak osadzonych meshy w scenie, brak wycieków).
@@ -228,7 +230,6 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 ## 5. Otwarte pytania
 
 - Nazwa metody budującej: `Build` czy `BuildMesh`?
-- Jak liczyć wersję kontrolera i czy musi być publiczna (patrz 2.4)?
 - Czy rejestr własności celów zostaje w tej postaci (patrz 2.6)?
 - Czy potrzebny jest osobny wariant budowania dla colliderów (`BuildCollision(Mesh)`), czy uproszczony collider to po prostu inny asset?
 - Czy skinned mesh jest realnym przypadkiem, czy tylko "może kiedyś" (wpływa na sygnaturę metody budującej)?

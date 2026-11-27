@@ -16,10 +16,8 @@ namespace Bipolar.ProceduralMeshes
             get => source;
             set
             {
-                bool changed = source != value;
                 source = value;
-                if (changed)
-                    OnMeshChanged?.Invoke(this);
+                Refresh();
             }
         }
 
@@ -54,11 +52,32 @@ namespace Bipolar.ProceduralMeshes
             }
         }
 
+        private readonly MeshTargets<MeshFilter> filterTargets = new MeshTargets<MeshFilter>(
+            meshFilter => meshFilter.sharedMesh,
+            (meshFilter, mesh) => meshFilter.sharedMesh = mesh);
+
+        private readonly MeshTargets<MeshCollider> colliderTargets = new MeshTargets<MeshCollider>(
+            meshCollider => meshCollider.sharedMesh,
+            (meshCollider, mesh) =>
+            {
+                // A collider doesn't notice that the geometry of its mesh changed, unless the mesh is assigned again
+                meshCollider.sharedMesh = null;
+                meshCollider.sharedMesh = mesh;
+            });
+
+        private bool isSupplying;
+        private bool isValidating;
+
+        private Mesh reportedMesh;
+        private int reportedVersion;
+
         private Mesh detachedMesh;
-        
+
         public Mesh CurrentMesh => IsDetached
             ? detachedMesh
             : source != null ? source.SharedMesh : null;
+
+        private int GeometryVersion => IsDetached || source == null ? 0 : source.Version;
 
         private void Reset()
         {
@@ -73,53 +92,64 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnEnable()
         {
-            RefreshMesh();
+            isSupplying = true;
+            Refresh();
         }
 
+        /// <summary>Updates all targets immediately instead of waiting for the next update.</summary>
         [ContextMenu("Refresh Mesh")]
         public void Refresh()
         {
-            if (source == null)
-            {
-                Debug.LogError("ProceduralMeshController: No source mesh assigned.", this);
+            // Meshes are not assigned from OnValidate, the following update does it
+            if (isSupplying == false || isValidating)
                 return;
-            }
-            RefreshMesh();
+
+            SupplyFilters();
+            SupplyColliders();
+            NotifyIfMeshChanged();
         }
 
-        private void RefreshMesh()
+        private void LateUpdate()
         {
-            var currentMesh = CurrentMesh;
-            if (currentMesh == null)
-                return;
+            SupplyFilters();
 
-            foreach (var meshFilter in meshFilters)
-                if (meshFilter)
-                    meshFilter.sharedMesh = currentMesh;
+            // FixedUpdate is not called in edit mode
+            if (Application.IsPlaying(this) == false)
+                SupplyColliders();
 
-            foreach (var meshCollider in meshColliders)
-            {
-                if (meshCollider)
-                {
-                    meshCollider.sharedMesh = null;
-                    meshCollider.sharedMesh = currentMesh;
-                }
-            }
-
-
-
-            // DO USUNIĘCIA
-            if (enabled)
-            {
-                //source.BuildMesh(Mesh);
-                // Mesh.name = source.name + " Generated";
-
-                foreach (var meshFilter in meshFilters) ;
-                // meshFilter.sharedMesh = Mesh;
-                OnMeshChanged?.Invoke(this);
-            }
+            NotifyIfMeshChanged();
         }
 
+        private void FixedUpdate()
+        {
+            if (Application.IsPlaying(this))
+                SupplyColliders();
+        }
+
+        private void SupplyFilters()
+        {
+            var mesh = CurrentMesh;
+            filterTargets.Supply(meshFilters, mesh, GeometryVersion);
+        }
+
+        private void SupplyColliders()
+        {
+            var mesh = CurrentMesh;
+            colliderTargets.Supply(meshColliders, mesh, GeometryVersion);
+        }
+
+        private void NotifyIfMeshChanged()
+        {
+            var mesh = CurrentMesh;
+            int version = GeometryVersion;
+            // ReferenceEquals, because a destroyed mesh would be equal to null
+            if (ReferenceEquals(mesh, reportedMesh) && version == reportedVersion)
+                return;
+
+            reportedMesh = mesh;
+            reportedVersion = version;
+            OnMeshChanged?.Invoke(this);
+        }
 
         private void Detach()
         {
@@ -135,13 +165,13 @@ namespace Bipolar.ProceduralMeshes
             detachedMesh.name = $"{source.name} (Detached)";
             // Instantiate copies hideFlags, so they are set explicitly. The mesh is destroyed by this component
             detachedMesh.hideFlags = HideFlags.HideAndDontSave;
-            RefreshMesh();
+            Refresh();
         }
 
         private void Attach()
         {
             DestroyDetachedMesh();
-            RefreshMesh();
+            Refresh();
         }
 
         private void DestroyDetachedMesh()
@@ -152,6 +182,13 @@ namespace Bipolar.ProceduralMeshes
             detachedMesh = null;
         }
 
+        private void OnDisable()
+        {
+            isSupplying = false;
+            filterTargets.Clear();
+            colliderTargets.Clear();
+        }
+
         private void OnDestroy()
         {
             DestroyDetachedMesh();
@@ -159,8 +196,14 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnValidate()
         {
+            isValidating = true;
             IsDetached = IsDetached;
-            RefreshMesh();
+            isValidating = false;
+
+#if UNITY_EDITOR
+            if (Application.isPlaying == false)
+                UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
         }
     }
 }

@@ -8,11 +8,10 @@ namespace Bipolar.ProceduralMeshes.Editor
     {
         private const string ProceduralMeshPropertyName = "source";
 
-        private ProceduralMeshEditor meshInnerEditor;
+        private UnityEditor.Editor meshInnerEditor;
 
         public override void OnInspectorGUI()
         {
-            //base.OnInspectorGUI();
             serializedObject.Update();
 
             EditorGUI.BeginChangeCheck();
@@ -27,16 +26,9 @@ namespace Bipolar.ProceduralMeshes.Editor
             EditorGUILayout.PropertyField(collidersProperty, true);
 
             EditorGUILayout.Space();
-            if (Application.IsPlaying(target))
-            {
-                var detachedProperty = serializedObject.FindProperty("isDetached");
-                EditorGUILayout.PropertyField(detachedProperty);
-            }
-            else
-            {
-                var startDetached = serializedObject.FindProperty("startDetached");
-                EditorGUILayout.PropertyField(startDetached);
-            }
+            string detachedPropertyName = Application.IsPlaying(target) ? "isDetached" : "startDetached";
+            var detachedProperty = serializedObject.FindProperty(detachedPropertyName);
+            EditorGUILayout.PropertyField(detachedProperty);
 
             if (EditorGUI.EndChangeCheck())
                 serializedObject.ApplyModifiedProperties();
@@ -58,7 +50,7 @@ namespace Bipolar.ProceduralMeshes.Editor
                         if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
                         {
                             DisposeInnerEditor();
-                            meshInnerEditor = (ProceduralMeshEditor)CreateEditor(proceduralMesh);
+                            meshInnerEditor = CreateEditor(proceduralMesh);
                         }
                         meshInnerEditor.DrawDefaultInspector();
                     }
@@ -76,7 +68,6 @@ namespace Bipolar.ProceduralMeshes.Editor
         {
             if (meshInnerEditor)
             {
-                meshInnerEditor.Dispose();
                 DestroyImmediate(meshInnerEditor);
                 meshInnerEditor = null;
             }
