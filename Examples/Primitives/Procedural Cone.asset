@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8315c45d94ce2de49b4452f6c2425f07, type: 3}
   m_Name: Procedural Cone
   m_EditorClassIdentifier: 
-  <Resolution>k__BackingField: 20
-  <Radius1>k__BackingField: 0.2
-  <Radius2>k__BackingField: 1
-  <Depth>k__BackingField: 3
-  <PivotRelativeHeight>k__BackingField: 1
+  resolution: 20
+  radius1: 0.2
+  radius2: 1
+  depth: 2
+  pivotRelativeHeight: 0
