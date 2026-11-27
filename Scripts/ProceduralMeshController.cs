@@ -22,12 +22,12 @@ namespace Bipolar.ProceduralMeshes
         }
 
         [SerializeField]
-        private List<MeshFilter> meshFilters = new List<MeshFilter>();
-        public IList<MeshFilter> MeshFilters => meshFilters;
+        private MeshFilterTargets meshFilters = new MeshFilterTargets();
+        public ICollection<MeshFilter> MeshFilters => meshFilters;
 
         [SerializeField]
-        private List<MeshCollider> meshColliders = new List<MeshCollider>();
-        public IList<MeshCollider> MeshColliders => meshColliders;
+        private MeshColliderTargets meshColliders = new MeshColliderTargets();
+        public ICollection<MeshCollider> MeshColliders => meshColliders;
 
         [SerializeField]
         [Tooltip("Detaches the mesh in Awake")]
@@ -53,18 +53,6 @@ namespace Bipolar.ProceduralMeshes
             }
         }
 
-        private readonly MeshTargets<MeshFilter> filterTargets = new MeshTargets<MeshFilter>(
-            meshFilter => meshFilter.sharedMesh,
-            (meshFilter, mesh) => meshFilter.sharedMesh = mesh);
-
-        private readonly MeshTargets<MeshCollider> colliderTargets = new MeshTargets<MeshCollider>(
-            meshCollider => meshCollider.sharedMesh,
-            (meshCollider, mesh) =>
-            {
-                meshCollider.sharedMesh = null;
-                meshCollider.sharedMesh = mesh;
-            });
-
         private bool isSupplying;
         private bool isValidating;
 
@@ -81,8 +69,13 @@ namespace Bipolar.ProceduralMeshes
 
         private void Reset()
         {
-            GetComponentsInChildren(meshColliders);
-            GetComponentsInChildren(meshFilters);
+            meshColliders.Clear();
+            foreach (var meshCollider in GetComponentsInChildren<MeshCollider>())
+                meshColliders.Add(meshCollider);
+
+            meshFilters.Clear();
+            foreach (var meshFilter in GetComponentsInChildren<MeshFilter>())
+                meshFilters.Add(meshFilter);
         }
 
         private void Awake()
@@ -129,14 +122,21 @@ namespace Bipolar.ProceduralMeshes
         private void SupplyFilters()
         {
             var mesh = CurrentMesh;
-            filterTargets.Supply(meshFilters, mesh, GeometryVersion);
+            meshFilters.Supply(this, mesh, GeometryVersion);
         }
 
         private void SupplyColliders()
         {
             var mesh = CurrentMesh;
-            colliderTargets.Supply(meshColliders, mesh, GeometryVersion);
+            meshColliders.Supply(this, mesh, GeometryVersion);
         }
+
+        internal bool HasTarget(Component target) => target switch
+        {
+            MeshFilter meshFilter => meshFilters.Contains(meshFilter),
+            MeshCollider meshCollider => meshColliders.Contains(meshCollider),
+            _ => false,
+        };
 
         private void NotifyIfMeshChanged()
         {
@@ -185,8 +185,8 @@ namespace Bipolar.ProceduralMeshes
         private void OnDisable()
         {
             isSupplying = false;
-            filterTargets.Clear();
-            colliderTargets.Clear();
+            meshFilters.Withdraw();
+            meshColliders.Withdraw();
         }
 
         private void OnDestroy()

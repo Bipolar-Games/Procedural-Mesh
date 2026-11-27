@@ -7,6 +7,11 @@ namespace Bipolar.ProceduralMeshes.Editor
     public class ProceduralMeshControllerEditor : UnityEditor.Editor
     {
         private const string ProceduralMeshPropertyName = "source";
+        private const string MeshFiltersPropertyName = "meshFilters";
+        private const string MeshCollidersPropertyName = "meshColliders";
+        private const string TargetsListPropertyName = "targets";
+        private const string IsDetachedPropertyName = "isDetached";
+        private const string StartDetachedPropertyName = "startDetached";
 
         private UnityEditor.Editor meshInnerEditor;
 
@@ -19,19 +24,23 @@ namespace Bipolar.ProceduralMeshes.Editor
             DrawExpandableProceduralMeshField();
             EditorGUILayout.Space();
 
-            var filtersProperty = serializedObject.FindProperty("meshFilters");
-            EditorGUILayout.PropertyField(filtersProperty, true);
-
-            var collidersProperty = serializedObject.FindProperty("meshColliders");
-            EditorGUILayout.PropertyField(collidersProperty, true);
+            DrawTargetsField(MeshFiltersPropertyName);
+            DrawTargetsField(MeshCollidersPropertyName);
 
             EditorGUILayout.Space();
-            string detachedPropertyName = Application.IsPlaying(target) ? "isDetached" : "startDetached";
+            string detachedPropertyName = Application.IsPlaying(target) ? IsDetachedPropertyName : StartDetachedPropertyName;
             var detachedProperty = serializedObject.FindProperty(detachedPropertyName);
             EditorGUILayout.PropertyField(detachedProperty);
 
             if (EditorGUI.EndChangeCheck())
                 serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawTargetsField(string containerPropertyName)
+        {
+            var containerProperty = serializedObject.FindProperty(containerPropertyName);
+            var listProperty = containerProperty.FindPropertyRelative(TargetsListPropertyName);
+            EditorGUILayout.PropertyField(listProperty, new GUIContent(containerProperty.displayName), true);
         }
 
         private void DrawExpandableProceduralMeshField()

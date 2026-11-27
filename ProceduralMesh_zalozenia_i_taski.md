@@ -1,6 +1,6 @@
 # Moduł Procedural Mesh (Unity): założenia projektu i lista tasków
 
-Aktualizacja: 2026-11-27. Stan kodu opisano na podstawie plików na gałęzi `advanced-fixes`, razem z niezacommitowaną wtedy synchronizacją kontrolera. Oba assembly modułu skompilowano poza edytorem; działania w Unity nie sprawdzono.
+Aktualizacja: 2026-11-28. Testy zaznaczone w sekcji o Unity wykonano przed przejściem na `ICollection<T>` i dodaniem rejestru. Te zmiany skompilowano tylko poza edytorem.
 
 Oznaczenia: **(propozycja)** to szczegół, który nie został jeszcze osobno potwierdzony. **(otwarte)** wymaga decyzji.
 
@@ -39,7 +39,8 @@ Moduł do tworzenia proceduralnych meshy w Unity. Kształt generuje asset (Scrip
 
 - Jeden kontroler, **bez `RequireComponent`**, może leżeć na dowolnym obiekcie.
 - Trzyma referencję do assetu (`source`) oraz listy celów: `MeshFilter` i `MeshCollider`. Później opcjonalnie `SkinnedMeshRenderer`.
-- Listy są celowo wystawione jako `IList<T>`: zmiany z zewnątrz są zamierzone, a kontroler nie dostaje dodatkowych metod `Add`/`Remove`. Kontroler musi więc sam wykrywać zmiany list, także gdy wersja się nie zmieniła.
+- Cele są wystawione jako `ICollection<T>`: to zbiory, kolejność nie ma znaczenia, a kontroler nie dostaje metod `Add`/`Remove`. Obsługują je kontenery `MeshFilterTargets` i `MeshColliderTargets` (baza `MeshTargets<T>`), które trzymają serializowaną listę `targets`.
+- `Add` od razu przypisuje bieżący mesh, a `Remove` i `Clear` od razu go zdejmują. `Add` pomija `null` i duplikaty. Inspektor i Undo zmieniają listę z pominięciem tych metod, więc kontener nadal wykrywa zmiany przy synchronizacji.
 - Jeden stan i jeden własny mesh dla wszystkich celów, więc wygląd i fizyka nie rozjeżdżają się w obrębie kontrolera.
 - `Reset()` wypełnia listy przez `GetComponentsInChildren`.
 - `CurrentMesh` zwraca własny mesh w stanie detached, a w stanie attached `source.SharedMesh` (lub `null` bez `source`). Działa także przy wyłączonym kontrolerze. Dla innych skryptów jest tylko do odczytu: nie wolno go zmieniać ani niszczyć.
@@ -60,7 +61,7 @@ Dwie niezależne zasady:
 - Wyłączenie nie niszczy własnego mesha, więc zamrożony kształt przetrwa wyłączenie i włączenie (np. pooling).
 - Cel usunięty z listy też traci mesh kontrolera.
 - Przy zdejmowaniu kontroler ustawia `null` tylko tam, gdzie nadal siedzi mesh, który sam przypisał.
-- Żeby wykryć usunięcie z listy, pamięta cele, którym przypisał mesh (`MeshTargets<T>`, osobno dla filtrów i colliderów; bez serializacji, bo `OnDisable` zdejmuje wszystko).
+- Żeby wykryć usunięcie z listy, kontener pamięta cele, którym przypisał mesh (bez serializacji, bo `OnDisable` zdejmuje wszystko).
 - Włączony kontroler przywraca swój mesh celowi z listy, któremu coś podmieniło mesh.
 
 Attach / Detach:
@@ -122,25 +123,17 @@ Kontroler nie ma publicznej wersji ani `stamp`. Zmianę wykrywa po parze: obiekt
 - Nowy subskrybent sam odczytuje aktualny stan przy podpięciu.
 - Zmianę zrobioną przy wyłączonym kontrolerze zgłasza po włączeniu, jeśli mesh różni się od ostatnio zgłoszonego.
 
-Przykład drzwi: `OneSidedDoorCollider` ma wyliczać collidery z `CurrentMesh`, nie z parametrów `Source` (w stanie detached mogą się różnić). Odczyt wymiarów z wierzchołków powinien być w `OneSidedDoorMesh.cs`, obok kodu budującego mesh, bo zależy od kolejności wierzchołków:
-
-| Wymiar | Z wierzchołków `v` |
-|---|---|
-| szerokość | `-2 * v[0].x` |
-| wysokość | `v[8].y` |
-| szerokość otworu | `-2 * v[1].x` |
-| wysokość otworu | `v[5].y` |
-| głębokość | `v[13].z - v[12].z` |
-| środek w osi Z | `(v[12].z + v[13].z) / 2` |
+Przykład drzwi: `OneSidedDoorCollider` celowo wylicza collidery z wymiarów w `Source`, a nie z mesha. W stanie detached wymiary assetu mogą się różnić od zamrożonego kształtu.
 
 ### 2.6 Własność celów
 
-Ta część pochodzi z pierwotnych założeń i nie była jeszcze ponownie omawiana.
+Statyczny rejestr `MeshTargetOwnership` pilnuje, żeby cel dostawał mesh tylko od jednego kontrolera. Obsługują go kontenery celów.
 
-- Statyczny rejestr `Dictionary<Object, ProceduralMeshController>`: `Claim` w `OnEnable`, `Release` w `OnDisable`.
-- Konflikt (dwa kontrolery na ten sam `MeshFilter`/collider) daje `Debug.LogError`, a kontroler pomija cel, którego nie udało mu się zarejestrować.
-- Walidacja duplikatów w `OnValidate` (`#if UNITY_EDITOR`).
-- Przy listach `IList<T>` rejestr musi uwzględniać też cele dodane i usunięte po `OnEnable`.
+- Kontener zajmuje cel, gdy pierwszy raz przypisuje mu mesh, i zwalnia go, gdy cel znika z listy albo kontroler się wyłącza.
+- Wygrywa ten, kto pierwszy zajął cel. Przy ładowaniu sceny nie należy polegać na kolejności włączania.
+- Konflikt daje `Debug.LogError` ze wskazaniem obu obiektów, raz na trwający konflikt. Przegrany pomija cel i przejmuje go przy aktualizacji po zwolnieniu.
+- Jeśli właściciel nie ma już celu na liście (np. usunięto go w inspektorze, a synchronizacja jeszcze nie nastąpiła), drugi kontroler przejmuje cel bez błędu.
+- Rejestr dotyczy tylko kontrolerów z tego modułu. Osobna walidacja w `OnValidate` nie jest potrzebna.
 
 ### 2.7 Edytor
 
@@ -154,7 +147,7 @@ Ta część pochodzi z pierwotnych założeń i nie była jeszcze ponownie omawi
 - Autor assetu implementuje jedną metodę budującą. Jeśli dodaje setter, używa `SetValue`.
 - Stan zamrożenia jest decyzją mechaniki gry (`IsDetached`), nie skutkiem ubocznym `enabled`.
 - Cienkie, przewidywalne API zamiast wzorca Unity `mesh`/`sharedMesh`.
-- Kod zgodny ze studyjnym skillem `bipolar-rules`. Świadomy wyjątek: listy celów jako `IList<T>`.
+- Kod zgodny ze studyjnym skillem `bipolar-rules`. Świadomy wyjątek: listy celów jako modyfikowalne `ICollection<T>`.
 - Bez `FormerlySerializedAs`: po zmianie nazw pól wartości ustawia się ponownie w inspektorze.
 
 ## 4. Lista tasków
@@ -175,7 +168,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Kontroler
 
-- [x] Listy `MeshFilter` i `MeshCollider` jako `IList<T>`.
+- [x] Cele `MeshFilter` i `MeshCollider` jako `ICollection<T>` w kontenerach `MeshTargets<T>`.
 - [x] `Reset()` z `GetComponentsInChildren`.
 - [x] `CurrentMesh`.
 - [x] `[ExecuteAlways]`.
@@ -192,14 +185,9 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] `OnMeshChanged` zgodnie z tabelą w 2.5.
 - [x] Usunąć pustą pętlę `foreach` i zakomentowany kod.
 
-### Przykłady
-
-- [ ] `OneSidedDoorCollider` czyta wymiary z `CurrentMesh`; odczyt w `OneSidedDoorMesh.cs`.
-
 ### Własność celów
 
-- [ ] Rejestr własności celów (`Claim` / `Release`) z komunikatem błędu.
-- [ ] Walidacja duplikatów w `OnValidate`.
+- [x] Rejestr własności celów z komunikatem błędu (nieprzetestowany).
 
 ### Edytor
 
@@ -207,16 +195,17 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Testy w Unity
 
-- [ ] Kompilacja modułu w edytorze Unity (poza edytorem oba assembly się kompilują).
-- [ ] Zmiana parametru w inspektorze assetu, Undo i Redo, tryb edycji prefaba, collidery w edit mode.
-- [ ] Zmiana kodu budującego i rekompilacja: widać nową geometrię.
-- [ ] Rekompilacja, wejście i wyjście z Play Mode, zapis i wczytanie sceny (brak osadzonych meshy w scenie, brak wycieków).
-- [ ] Kilka kontrolerów na jednym assecie: zmiana parametru aktualizuje wszystkie attached i nie rusza detached.
-- [ ] Detach, potem zmiana assetu: kształt zamrożony, collider nie wykonuje zbędnego cookingu.
-- [ ] Attach po detach: powrót do współdzielonego mesha, własny mesh zniszczony.
-- [ ] Wyłączenie i włączenie komponentu oraz obiektu (pooling) w obu stanach.
-- [ ] Usunięcie celu z listy z inspektora i z kodu.
-- [ ] Dwa kontrolery na tym samym `MeshFilter`: komunikat błędu, brak nadpisywania.
+- [x] Kompilacja modułu w edytorze Unity (poza edytorem oba assembly się kompilują).
+- [x] Zmiana parametru w inspektorze assetu, Undo i Redo, tryb edycji prefaba, collidery w edit mode.
+- [x] Zmiana kodu budującego i rekompilacja: widać nową geometrię.
+- [x] Rekompilacja, wejście i wyjście z Play Mode, zapis i wczytanie sceny (brak osadzonych meshy w scenie, brak wycieków).
+- [x] Kilka kontrolerów na jednym assecie: zmiana parametru aktualizuje wszystkie attached i nie rusza detached.
+- [x] Detach, potem zmiana assetu: kształt zamrożony, collider nie wykonuje zbędnego cookingu.
+- [x] Attach po detach: powrót do współdzielonego mesha, własny mesh zniszczony.
+- [x] Wyłączenie i włączenie komponentu oraz obiektu (pooling) w obu stanach.
+- [x] Usunięcie celu z listy z inspektora i z kodu.
+- [ ] Dwa kontrolery na tym samym `MeshFilter` lub `MeshCollider`: komunikat błędu, brak nadpisywania, przejęcie po zwolnieniu.
+- [ ] Po zmianie na `ICollection<T>`: ponownie sprawdzić usuwanie celu z inspektora z Undo, dodawanie i usuwanie z kodu oraz Reset komponentu.
 
 ### Opcjonalne / później
 
@@ -230,7 +219,6 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ## 5. Otwarte pytania
 
-- Czy rejestr własności celów zostaje w tej postaci (patrz 2.6)?
 - Czy potrzebny jest osobny wariant budowania dla colliderów (`BuildCollision(Mesh)`), czy uproszczony collider to po prostu inny asset?
 - Czy skinned mesh jest realnym przypadkiem, czy tylko "może kiedyś" (wpływa na sygnaturę metody budującej)?
 - Czy spodziewana jest duża liczba colliderów (decyduje o `BakeMesh` w Jobie i menedżerze)?

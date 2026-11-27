@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Procedural Cone
   m_EditorClassIdentifier: 
   resolution: 20
-  radius1: 0.2
+  radius1: 0.16
   radius2: 1
   depth: 2
   pivotRelativeHeight: 0
