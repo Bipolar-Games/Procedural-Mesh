@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.Design;
 using UnityEngine;
 
 namespace Bipolar.ProceduralMeshes
@@ -30,14 +32,22 @@ namespace Bipolar.ProceduralMeshes
         private List<MeshCollider> meshColliders = new List<MeshCollider>();
         public IList<MeshCollider> MeshColliders => meshColliders;
 
-        private Mesh _mesh;
-        protected Mesh Mesh
+        [SerializeField]
+        private bool startDetached;
+
+        [Header("States")]
+        [SerializeField]
+        private bool isDetached;
+        public bool IsDetached
         {
-            get
+            get => isDetached;
+            set
             {
-                if (_mesh == null)
-                    _mesh = new Mesh();
-                return _mesh;
+                isDetached = value;
+                if (isDetached)
+                    Detach();
+                else
+                    Attach();
             }
         }
 
@@ -47,9 +57,14 @@ namespace Bipolar.ProceduralMeshes
             GetComponentsInChildren(meshColliders);
         }
 
+        private void Awake()
+        {
+            isDetached = startDetached;
+        }
+
         private void OnEnable()
         {
-            source.BuildMesh(Mesh);
+
         }
 
         [ContextMenu("Refresh Mesh")]
@@ -65,14 +80,30 @@ namespace Bipolar.ProceduralMeshes
       
             if (enabled && source)
             {
-                source.BuildMesh(Mesh);
-                Mesh.name = source.name + " Generated";
-                
-                foreach (var meshFilter in meshFilters)
-                    meshFilter.sharedMesh = Mesh;
+                //source.BuildMesh(Mesh);
+                // Mesh.name = source.name + " Generated";
+
+                foreach (var meshFilter in meshFilters) ;
+                   // meshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
         }
+
+
+        private void Detach()
+        {
+
+        }
+
+        private void Attach()
+        {
+
+        }
+
+
+
+
+
 
         private void OnValidate()
         {
