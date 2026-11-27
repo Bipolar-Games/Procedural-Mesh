@@ -66,7 +66,7 @@ namespace Bipolar.ProceduralMeshes
                     meshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
-        }}
+        }
 
         private void OnValidate()
         {
