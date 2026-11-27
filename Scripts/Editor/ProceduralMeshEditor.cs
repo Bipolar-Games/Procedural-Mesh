@@ -8,15 +8,6 @@ namespace Bipolar.ProceduralMeshes.Editor
     public class ProceduralMeshEditor : UnityEditor.Editor, IDisposable
     {
         private MeshPreview meshPreview;
-        private Mesh previewMesh;
-        
-        private void OnEnable()
-        {
-            if (previewMesh == null) 
-                previewMesh = new Mesh();
-
-            meshPreview ??= new MeshPreview(previewMesh);
-        }
 
         [MenuItem("CONTEXT/" + nameof(ProceduralMesh) + "/Export Mesh")]
         private static void ExportMesh(MenuCommand command)
@@ -33,19 +24,18 @@ namespace Bipolar.ProceduralMeshes.Editor
             AssetDatabase.SaveAssets();
         }
 
-        public override void OnInspectorGUI()
-        {
-            base.OnInspectorGUI();
-            var meshAssetProperty = serializedObject.FindProperty("mesh");
-            if (meshAssetProperty == null)
-                return;
-        }
-
         public override bool HasPreviewGUI() => true;
 
         public override void OnPreviewGUI(Rect r, GUIStyle background)
         {
-            ((ProceduralMesh)target).BuildMesh(previewMesh);
+            // The shared mesh belongs to the asset, so the editor must not modify or destroy it
+            var mesh = ((ProceduralMesh)target).SharedMesh;
+            if (meshPreview == null)
+                meshPreview = new MeshPreview(mesh);
+
+            if (meshPreview.mesh != mesh)
+                meshPreview.mesh = mesh;
+
             meshPreview.OnPreviewGUI(r, background);
         }
 
@@ -58,8 +48,6 @@ namespace Bipolar.ProceduralMeshes.Editor
         private void OnDisable()
         {
             Dispose();
-            DestroyImmediate(previewMesh);
-            previewMesh = null;
         }
 
         public void Dispose()
