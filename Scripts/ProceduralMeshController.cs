@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using UnityPipeline.Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Bipolar.ProceduralMeshes
 {
@@ -43,13 +42,19 @@ namespace Bipolar.ProceduralMeshes
             get => isDetached;
             set
             {
-                if (value && isDetached == false)
+                isDetached = value && Application.isPlaying;
+                if (isDetached && detachedMesh == null)
                     Detach();
-                else if (isDetached && value == false)
+                else if (detachedMesh && isDetached == false)
                     Attach();
-                isDetached = value;
             }
         }
+
+        private Mesh detachedMesh;
+        
+        public Mesh CurrentMesh => IsDetached
+            ? detachedMesh
+            : source != null ? source.SharedMesh : null;
 
         private void Reset()
         {
@@ -88,7 +93,7 @@ namespace Bipolar.ProceduralMeshes
             }
             else
             {
-                var sharedMesh = source.GetSharedMesh();
+                var sharedMesh = source.SharedMesh;
                 foreach (var meshFilter in meshFilters)
                     meshFilter.sharedMesh = sharedMesh;
 
