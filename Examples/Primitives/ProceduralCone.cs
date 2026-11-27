@@ -5,20 +5,59 @@ namespace Bipolar.ProceduralMeshes.Examples
     [CreateAssetMenu(menuName = CreateAssetMenuPath.Root + "Cone Procedural Mesh")]
     public class ProceduralCone : ProceduralMesh
     {
-        [field: SerializeField, Min(3)]
-        public int Resolution { get; set; } = 8;
+        [SerializeField]
+        [Min(3)]
+        private int resolution = 8;
+        public int Resolution
+        {
+            get => resolution;
+            set => SetValue(ref resolution, value);
+        }
 
-        [field: SerializeField, Min(0)]
-        public float Radius1 { get; set; } = 0;
+        [SerializeField]
+        [Min(0)]
+        private float radius1 = 0;
+        public float Radius1
+        {
+            get => radius1;
+            set => SetValue(ref radius1, value);
+        }
 
-        [field: SerializeField, Min(0)]
-        public float Radius2 { get; set; } = 1;
+        [SerializeField]
+        [Min(0)]
+        private float radius2 = 1;
+        public float Radius2
+        {
+            get => radius2;
+            set => SetValue(ref radius2, value);
+        }
 
-        [field: SerializeField, Min(0)]
-        public float Depth { get; set; } = 2;
-        
-        [field: SerializeField, Range(0, 1)]
-        public float PivotRelativeHeight{ get; set; } = 0;
+        [SerializeField]
+        [Min(0)]
+        private float depth = 2;
+        public float Depth
+        {
+            get => depth;
+            set => SetValue(ref depth, value);
+        }
+
+        [SerializeField]
+        [Range(0, 1)]
+        private float pivotRelativeHeight = 0;
+        public float PivotRelativeHeight
+        {
+            get => pivotRelativeHeight;
+            set => SetValue(ref pivotRelativeHeight, value);
+        }
+
+        public override void Validate()
+        {
+            resolution = Mathf.Max(resolution, 3);
+            radius1 = Mathf.Max(radius1, 0);
+            radius2 = Mathf.Max(radius2, 0);
+            depth = Mathf.Max(depth, 0);
+            pivotRelativeHeight = Mathf.Clamp01(pivotRelativeHeight);
+        }
 
         public override void BuildMesh(Mesh mesh)
         {

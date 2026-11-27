@@ -6,11 +6,29 @@ namespace Bipolar.ProceduralMeshes.Examples
     [CreateAssetMenu(menuName = CreateAssetMenuPath.Root + "Disk Procedural Mesh")]
     public class ProceduralDisk : ProceduralMesh
     {
-        [field: SerializeField, Min(0)]
-        public float Radius { get; set; } = 1;
+        [SerializeField]
+        [Min(0)]
+        private float radius = 1;
+        public float Radius
+        {
+            get => radius;
+            set => SetValue(ref radius, value);
+        }
 
-        [field: SerializeField, Min(3)]
-        public int Resolution { get; set; } = 8;
+        [SerializeField]
+        [Min(3)]
+        private int resolution = 8;
+        public int Resolution
+        {
+            get => resolution;
+            set => SetValue(ref resolution, value);
+        }
+
+        public override void Validate()
+        {
+            radius = Mathf.Max(radius, 0);
+            resolution = Mathf.Max(resolution, 3);
+        }
 
         public override void BuildMesh(Mesh mesh)
         {

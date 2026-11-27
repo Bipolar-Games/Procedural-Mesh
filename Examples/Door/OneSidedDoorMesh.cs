@@ -19,7 +19,7 @@ namespace Bipolar.ProceduralMeshes.Examples
         public Vector2 Size
         {
             get => size;
-            set => size = value;
+            set => SetValue(ref size, value);
         }
 
         [SerializeField]
@@ -27,7 +27,7 @@ namespace Bipolar.ProceduralMeshes.Examples
         public Vector2 HoleSize
         {
             get => holeSize;
-            set => holeSize = value;
+            set => SetValue(ref holeSize, value);
         }
 
         [SerializeField, Min(0)]
@@ -35,7 +35,7 @@ namespace Bipolar.ProceduralMeshes.Examples
         public float Depth
         {
             get => depth;
-            set => depth = value;
+            set => SetValue(ref depth, value);
         }
 
         [SerializeField]
@@ -43,7 +43,7 @@ namespace Bipolar.ProceduralMeshes.Examples
         public PivotPositionType PivotPosition
         {
             get => pivotPosition;
-            set => pivotPosition = value;
+            set => SetValue(ref pivotPosition, value);
         }
 
         public override void Validate()

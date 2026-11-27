@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   resolution: {x: 20, y: 17}
   radius: 0.5
-  tipLength: 0.5
+  tipLength: 1.46
   direction: {x: 0, y: 1, z: 0}
