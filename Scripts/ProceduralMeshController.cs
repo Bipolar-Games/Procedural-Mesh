@@ -30,7 +30,6 @@ namespace Bipolar.ProceduralMeshes
         private List<MeshCollider> meshCollider = new List<MeshCollider>();
         public IList<MeshCollider> MeshColliders => meshCollider;
 
-
         private Mesh _mesh;
         protected Mesh Mesh
         {
@@ -44,16 +43,11 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnEnable()
         {
-            Subscribe();
             source.BuildMesh(Mesh);
         }
 
         [ContextMenu("Refresh Mesh")]
         private void Refresh() => Refresh(source);
-
-#if UNITY_EDITOR
-        private ProceduralMesh previousMesh;
-#endif
 
         private void Refresh(ProceduralMesh mesh)
         {
@@ -72,32 +66,11 @@ namespace Bipolar.ProceduralMeshes
                     meshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
-        }
-
-        private void OnDisable()
-        {
-            if (source)
-                source.OnChanged -= Refresh;
-        }
+        }}
 
         private void OnValidate()
         {
-#if UNITY_EDITOR
-            if (previousMesh)
-                previousMesh.OnChanged -= Refresh;
-            previousMesh = source;
-#endif
-            Subscribe();
             Refresh();
-        }
-
-        private void Subscribe()
-        {
-            if (source)
-            {
-                source.OnChanged -= Refresh;
-                source.OnChanged += Refresh;
-            }
         }
     }
 }
