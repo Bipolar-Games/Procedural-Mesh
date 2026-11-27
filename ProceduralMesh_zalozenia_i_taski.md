@@ -69,24 +69,26 @@ Attach / Detach:
 - **Detached:** kontroler ma kopię aktualnego kształtu (`Instantiate(source.SharedMesh)`) i ignoruje zmiany assetu. Kopia dziedziczy `hideFlags`, więc trzeba je ustawić jawnie i na pewno ją zniszczyć.
 - Attach niszczy własny mesh i wraca do współdzielonego.
 - **Działają tylko w runtime**, żeby w edytorze nie powstawały meshe zapisywane w scenie. W edit mode kontroler zawsze jest attached.
-- Stanem steruje właściwość `IsDetached` z setterem (celowo właściwość, nie publiczne metody). Przypisanie `IsDetached = IsDetached;` w `OnValidate` kontrolera ma obsłużyć checkbox w inspektorze, dlatego setter porównuje wartość z faktycznym stanem (czy istnieje własny mesh), a nie z serializowanym polem:
+- Stanem steruje właściwość `IsDetached` z setterem (celowo właściwość, nie publiczne metody) i jedno serializowane pole `isDetached`. W działającej grze to bieżący stan, a poza nią ustawienie startowe. Przypisanie `IsDetached = IsDetached;` w `OnValidate` obsługuje checkbox w inspektorze, dlatego setter porównuje wartość z faktycznym stanem (czy istnieje własny mesh):
   ```csharp
   set
   {
-      bool canDetach = Application.IsPlaying(this);
-      if (value && canDetach == false)
-          Debug.LogWarning("...", this);
+      isDetached = value;
+      if (Application.IsPlaying(this) == false)
+          return;
 
-      isDetached = value && canDetach;
       if (isDetached && detachedMesh == null)
           Detach();
       else if (detachedMesh && isDetached == false)
           Attach();
   }
   ```
-- `Application.IsPlaying(this)` zamiast `Application.isPlaying`: asset prefaba edytowany w trakcie Play Mode nie należy do działającej gry. Poza grą próba detach daje ostrzeżenie.
+- `CurrentMesh` i wersja geometrii zależą od tego, czy istnieje własny mesh, a nie od pola. Dzięki temu w edit mode cele dostają współdzielony mesh także przy zaznaczonej opcji.
+- `Application.IsPlaying(this)` zamiast `Application.isPlaying`: asset prefaba edytowany w trakcie Play Mode nie należy do działającej gry.
+- `Awake` wykonuje `IsDetached = isDetached;`.
+- Inspektor pokazuje to pole jako **Start Detached** (poza grą) albo **Is Detached** (w grze), z odpowiednim tooltipem. Nie ma ostrzeżenia w edit mode.
+- Klon odłączonego kontrolera też startuje jako detached, ale kopiuje aktualny kształt assetu, nie zamrożony mesh oryginału.
 - Detach bez `source` tylko ostrzega i zostawia kontroler jako attached.
-- Pole `startDetached` ustawia się w edytorze. `Awake` przekazuje je do settera tylko dla obiektu w działającej grze: `IsDetached = startDetached && Application.IsPlaying(this);`.
 - Stały kształt zapisany w projekcie: komenda kontekstowa **Export Mesh** na assecie zapisuje kopię `SharedMesh` jako zwykły asset `Mesh`.
 - Podgląd assetu w edytorze pokazuje `SharedMesh`; edytor go nie zmienia i nie niszczy.
 
@@ -175,8 +177,8 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] Setter `IsDetached` porównujący z faktycznym stanem.
 - [x] `Detach()` / `Attach()`: tworzenie i niszczenie własnego mesha, obsługa braku `source`.
 - [x] `IsDetached = IsDetached;` w `OnValidate`.
-- [x] `startDetached` przez setter w `Awake`.
-- [x] Tooltip dla `startDetached` ("odpala Detach po wejściu w Play Mode").
+- [x] Jedno pole `isDetached` zamiast `startDetached` i `isDetached`; etykieta i tooltip zależne od trybu.
+- [ ] Test po połączeniu pól: Start Detached w edit mode, przełączanie w grze, aktywacja nieaktywnego obiektu po `IsDetached = true`.
 - [x] Sprzątanie własnego mesha w `OnDestroy`.
 - [x] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
 - [x] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha.

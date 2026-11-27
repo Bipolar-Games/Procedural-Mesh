@@ -30,22 +30,21 @@ namespace Bipolar.ProceduralMeshes
         public ICollection<MeshCollider> MeshColliders => meshColliders;
 
         [SerializeField]
-        [Tooltip("Detaches the mesh in Awake")]
-        private bool startDetached;
-
-        [Header("States")]
-        [SerializeField]
         private bool isDetached;
+        /// <summary>
+        /// In a running game it tells whether the controller keeps its own copy of the mesh. Otherwise it only
+        /// tells whether the mesh will be detached when the game starts.
+        /// </summary>
         public bool IsDetached
         {
             get => isDetached;
             set
             {
-                bool canDetach = Application.IsPlaying(this);
-                if (value && canDetach == false)
-                    Debug.LogWarning("ProceduralMeshController: Detach works only in Play Mode. Use Start Detached instead.", this);
+                isDetached = value;
+                // The own mesh exists only in a running game
+                if (Application.IsPlaying(this) == false)
+                    return;
 
-                isDetached = value && canDetach;
                 if (isDetached && detachedMesh == null)
                     Detach();
                 else if (detachedMesh && isDetached == false)
@@ -61,11 +60,11 @@ namespace Bipolar.ProceduralMeshes
 
         private Mesh detachedMesh;
 
-        public Mesh CurrentMesh => IsDetached
+        public Mesh CurrentMesh => detachedMesh
             ? detachedMesh
             : source != null ? source.SharedMesh : null;
 
-        private int GeometryVersion => IsDetached || source == null ? 0 : source.Version;
+        private int GeometryVersion => detachedMesh || source == null ? 0 : source.Version;
 
         private void Reset()
         {
@@ -80,7 +79,7 @@ namespace Bipolar.ProceduralMeshes
 
         private void Awake()
         {
-            IsDetached = startDetached && Application.IsPlaying(this);
+            IsDetached = isDetached;
         }
 
         private void OnEnable()

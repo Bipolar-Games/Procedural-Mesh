@@ -11,7 +11,11 @@ namespace Bipolar.ProceduralMeshes.Editor
         private const string MeshCollidersPropertyName = "meshColliders";
         private const string TargetsListPropertyName = "targets";
         private const string IsDetachedPropertyName = "isDetached";
-        private const string StartDetachedPropertyName = "startDetached";
+
+        private static readonly GUIContent IsDetachedLabel = new GUIContent("Is Detached",
+            "Keeps the current shape, ignoring changes of the source");
+        private static readonly GUIContent StartDetachedLabel = new GUIContent("Start Detached",
+            "The mesh will be detached when the game starts. In Edit Mode it stays attached");
 
         private UnityEditor.Editor meshInnerEditor;
 
@@ -28,9 +32,9 @@ namespace Bipolar.ProceduralMeshes.Editor
             DrawTargetsField(MeshCollidersPropertyName);
 
             EditorGUILayout.Space();
-            string detachedPropertyName = Application.IsPlaying(target) ? IsDetachedPropertyName : StartDetachedPropertyName;
-            var detachedProperty = serializedObject.FindProperty(detachedPropertyName);
-            EditorGUILayout.PropertyField(detachedProperty);
+            var detachedProperty = serializedObject.FindProperty(IsDetachedPropertyName);
+            var detachedLabel = Application.IsPlaying(target) ? IsDetachedLabel : StartDetachedLabel;
+            EditorGUILayout.PropertyField(detachedProperty, detachedLabel);
 
             if (EditorGUI.EndChangeCheck())
                 serializedObject.ApplyModifiedProperties();
