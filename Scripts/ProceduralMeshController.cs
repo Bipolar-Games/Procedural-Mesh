@@ -42,7 +42,11 @@ namespace Bipolar.ProceduralMeshes
             get => isDetached;
             set
             {
-                isDetached = value && Application.isPlaying;
+                bool canDetach = Application.IsPlaying(this);
+                if (value && canDetach == false)
+                    Debug.LogWarning("ProceduralMeshController: Detach works only in Play Mode. Use Start Detached instead.", this);
+
+                isDetached = value && canDetach;
                 if (isDetached && detachedMesh == null)
                     Detach();
                 else if (detachedMesh && isDetached == false)
@@ -64,7 +68,7 @@ namespace Bipolar.ProceduralMeshes
 
         private void Awake()
         {
-            isDetached = startDetached;
+            IsDetached = startDetached && Application.IsPlaying(this);
         }
 
         private void OnEnable()
@@ -85,29 +89,26 @@ namespace Bipolar.ProceduralMeshes
 
         private void RefreshMesh()
         {
-            if (source == null)
+            var currentMesh = CurrentMesh;
+            if (currentMesh == null)
                 return;
 
-            if (IsDetached)
-            {
-            }
-            else
-            {
-                var sharedMesh = source.SharedMesh;
-                foreach (var meshFilter in meshFilters)
-                    meshFilter.sharedMesh = sharedMesh;
+            foreach (var meshFilter in meshFilters)
+                if (meshFilter)
+                    meshFilter.sharedMesh = currentMesh;
 
-                foreach (var meshCollider in meshColliders)
+            foreach (var meshCollider in meshColliders)
+            {
+                if (meshCollider)
                 {
                     meshCollider.sharedMesh = null;
-                    meshCollider.sharedMesh = sharedMesh;
+                    meshCollider.sharedMesh = currentMesh;
                 }
-
             }
 
 
 
-
+            // DO USUNIĘCIA
             if (enabled)
             {
                 //source.BuildMesh(Mesh);
@@ -122,21 +123,43 @@ namespace Bipolar.ProceduralMeshes
 
         private void Detach()
         {
+            if (source == null)
+            {
+                Debug.LogWarning("ProceduralMeshController: Cannot detach without a source mesh.", this);
+                isDetached = false;
+                return;
+            }
 
+            var sharedMesh = source.SharedMesh;
+            detachedMesh = Instantiate(sharedMesh);
+            detachedMesh.name = $"{source.name} (Detached)";
+            // Instantiate copies hideFlags, so they are set explicitly. The mesh is destroyed by this component
+            detachedMesh.hideFlags = HideFlags.HideAndDontSave;
+            RefreshMesh();
         }
 
         private void Attach()
         {
-
+            DestroyDetachedMesh();
+            RefreshMesh();
         }
 
+        private void DestroyDetachedMesh()
+        {
+            if (detachedMesh)
+                Destroy(detachedMesh);
 
+            detachedMesh = null;
+        }
 
-
-
+        private void OnDestroy()
+        {
+            DestroyDetachedMesh();
+        }
 
         private void OnValidate()
         {
+            IsDetached = IsDetached;
             RefreshMesh();
         }
     }

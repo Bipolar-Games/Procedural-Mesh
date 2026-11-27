@@ -71,16 +71,20 @@ Attach / Detach:
   ```csharp
   set
   {
-      isDetached = value && Application.isPlaying;
+      bool canDetach = Application.IsPlaying(this);
+      if (value && canDetach == false)
+          Debug.LogWarning("...", this);
 
+      isDetached = value && canDetach;
       if (isDetached && detachedMesh == null)
           Detach();
-      else if (!isDetached && detachedMesh != null)
+      else if (detachedMesh && isDetached == false)
           Attach();
   }
   ```
-- **(propozycja)** Detach bez `source` tylko ostrzega i zostawia kontroler jako attached.
-- Pole `startDetached` ustawia się w edytorze. **(propozycja)** W `Awake` wystarczy `IsDetached = startDetached;`.
+- `Application.IsPlaying(this)` zamiast `Application.isPlaying`: asset prefaba edytowany w trakcie Play Mode nie należy do działającej gry. Poza grą próba detach daje ostrzeżenie.
+- Detach bez `source` tylko ostrzega i zostawia kontroler jako attached.
+- Pole `startDetached` ustawia się w edytorze. `Awake` przekazuje je do settera tylko dla obiektu w działającej grze: `IsDetached = startDetached && Application.IsPlaying(this);`.
 - Stały kształt zapisany w projekcie: komenda kontekstowa **Export Mesh** na assecie tworzy zwykły asset `Mesh`.
 
 ### 2.4 Odświeżanie
@@ -173,10 +177,11 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] `CurrentMesh`.
 - [x] `[ExecuteAlways]`.
 - [x] Setter `IsDetached` porównujący z faktycznym stanem.
-- [ ] `Detach()` / `Attach()`: tworzenie i niszczenie własnego mesha (obecnie puste), obsługa braku `source`.
-- [ ] `IsDetached = IsDetached;` w `OnValidate`.
-- [ ] `startDetached` przez setter w `Awake` (obecnie przypisuje samo pole) i tooltip ("odpala Detach po wejściu w Play Mode").
-- [ ] Sprzątanie własnego mesha w `OnDestroy`.
+- [x] `Detach()` / `Attach()`: tworzenie i niszczenie własnego mesha, obsługa braku `source`.
+- [x] `IsDetached = IsDetached;` w `OnValidate`.
+- [x] `startDetached` przez setter w `Awake`.
+- [ ] Tooltip dla `startDetached` ("odpala Detach po wejściu w Play Mode").
+- [x] Sprzątanie własnego mesha w `OnDestroy`.
 - [ ] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
 - [ ] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha (jest tylko przypisanie).
 - [ ] Wykrywanie dodanych i usuniętych celów.
