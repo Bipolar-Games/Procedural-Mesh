@@ -1,4 +1,5 @@
 ﻿using UnityEditor;
+using UnityEngine;
 
 namespace Bipolar.ProceduralMeshes.Editor
 {
@@ -7,31 +8,66 @@ namespace Bipolar.ProceduralMeshes.Editor
     {
         private const string ProceduralMeshPropertyName = "source";
 
-        ProceduralMeshEditor meshInnerEditor;
+        private ProceduralMeshEditor meshInnerEditor;
 
         public override void OnInspectorGUI()
         {
-            base.OnInspectorGUI();
+            //base.OnInspectorGUI();
             serializedObject.Update();
 
-            EditorGUILayout.Space();
-            EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
-            var proceduralMeshProperty = serializedObject.FindProperty(ProceduralMeshPropertyName);
-            if (proceduralMeshProperty != null && proceduralMeshProperty.objectReferenceValue is ProceduralMesh proceduralMesh)
+            
+            DrawExpandableProceduralMeshField();
+            EditorGUILayout.Space();
+
+            var filtersProperty = serializedObject.FindProperty("meshFilters");
+            EditorGUILayout.PropertyField(filtersProperty, true);
+
+            var collidersProperty = serializedObject.FindProperty("meshColliders");
+            EditorGUILayout.PropertyField(collidersProperty, true);
+
+            EditorGUILayout.Space();
+            if (Application.IsPlaying(target))
             {
-                if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
-                {
-                    if(meshInnerEditor)
-                        meshInnerEditor.Dispose();
-                    meshInnerEditor = (ProceduralMeshEditor)CreateEditor(proceduralMesh);
-                }
-                meshInnerEditor.DrawDefaultInspector();
+                var detachedProperty = serializedObject.FindProperty("isDetached");
+                EditorGUILayout.PropertyField(detachedProperty);
+            }
+            else
+            {
+                var startDetached = serializedObject.FindProperty("startDetached");
+                EditorGUILayout.PropertyField(startDetached);
             }
 
-            EditorGUI.indentLevel--;
+
+
             if (EditorGUI.EndChangeCheck())
                 serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawExpandableProceduralMeshField()
+        {
+            var proceduralMeshProperty = serializedObject.FindProperty(ProceduralMeshPropertyName);
+            var rect = EditorGUILayout.GetControlRect();
+            EditorGUI.PropertyField(rect, proceduralMeshProperty);
+            if (proceduralMeshProperty.objectReferenceValue)
+            {
+                proceduralMeshProperty.isExpanded = EditorGUI.Foldout(rect, proceduralMeshProperty.isExpanded, GUIContent.none);
+                if (proceduralMeshProperty.isExpanded)
+                {
+                    EditorGUI.indentLevel++;
+                    if (proceduralMeshProperty != null && proceduralMeshProperty.objectReferenceValue is ProceduralMesh proceduralMesh)
+                    {
+                        if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
+                        {
+                            if (meshInnerEditor)
+                                meshInnerEditor.Dispose();
+                            meshInnerEditor = (ProceduralMeshEditor)CreateEditor(proceduralMesh);
+                        }
+                        meshInnerEditor.DrawDefaultInspector();
+                    }
+                    EditorGUI.indentLevel--;
+                }
+            }
         }
 
         private void OnDisable()

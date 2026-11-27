@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4f7146abf28b134e8b37d158415d657, type: 3}
   m_Name: Drop Procedural Mesh Asset
   m_EditorClassIdentifier: 
-  resolution: {x: 51, y: 17}
-  radius: 3.31
-  tipLength: 4.18
+  resolution: {x: 20, y: 17}
+  radius: 0.5
+  tipLength: 0.5
   direction: {x: 0, y: 1, z: 0}
