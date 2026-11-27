@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Bipolar.ProceduralMeshes
 {
     [AddComponentMenu("Bipolar/Procedural Mesh Controller")]
-    public class ProceduralMeshController : MonoBehaviour
+    public sealed class ProceduralMeshController : MonoBehaviour
     {
         public event System.Action<ProceduralMeshController> OnMeshChanged;
 
@@ -27,8 +27,8 @@ namespace Bipolar.ProceduralMeshes
         public IList<MeshFilter> MeshFilters => meshFilters;
 
         [SerializeField]
-        private List<MeshCollider> meshCollider = new List<MeshCollider>();
-        public IList<MeshCollider> MeshColliders => meshCollider;
+        private List<MeshCollider> meshColliders = new List<MeshCollider>();
+        public IList<MeshCollider> MeshColliders => meshColliders;
 
         private Mesh _mesh;
         protected Mesh Mesh
@@ -39,6 +39,12 @@ namespace Bipolar.ProceduralMeshes
                     _mesh = new Mesh();
                 return _mesh;
             }
+        }
+
+        private void Reset()
+        {
+            GetComponentsInChildren(meshFilters);
+            GetComponentsInChildren(meshColliders);
         }
 
         private void OnEnable()
