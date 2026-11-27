@@ -5,8 +5,6 @@ namespace Bipolar.ProceduralMeshes
 {
     public abstract class ProceduralMesh : ScriptableObject
     {
-        public event System.Action<ProceduralMesh> OnChanged;
-
         public int Version { get; private set; }
 
         public abstract void BuildMesh(Mesh mesh);
@@ -20,14 +18,6 @@ namespace Bipolar.ProceduralMeshes
                 RebuildSharedMesh();
                 return sharedMesh;
             }
-        }
-
-        protected virtual void OnValidate()
-        {
-            Validate();
-            MarkDirty();
-            RebuildSharedMesh();
-            OnChanged?.Invoke(this);
         }
 
         protected void MarkDirty()
@@ -66,6 +56,18 @@ namespace Bipolar.ProceduralMeshes
             builtVersion = Version;
             sharedMesh.Clear();
             BuildMesh(sharedMesh);
+        }
+
+        private void OnDisable()
+        {
+            if (sharedMesh)
+                DestroyImmediate(sharedMesh);
+        }
+
+        protected virtual void OnValidate()
+        {
+            Validate();
+            MarkDirty();
         }
 
         // Not serialized, so that a script reload forces a rebuild with the new BuildMesh code

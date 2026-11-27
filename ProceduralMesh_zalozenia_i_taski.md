@@ -13,7 +13,7 @@ Moduł do tworzenia proceduralnych meshy w Unity. Kształt generuje asset (Scrip
 ### 2.1 Asset `ProceduralMesh` (ScriptableObject)
 
 - Autor assetu dziedziczy po `ProceduralMesh` i musi zaimplementować tylko metodę budującą. Metoda przebudowuje przekazany mesh, nie zwraca nowego.
-- **(otwarte)** Nazwa tej metody: w pierwotnym założeniu `Build(Mesh)`, w kodzie `BuildMesh(Mesh)`.
+- Ta metoda to `BuildMesh(Mesh)`.
 - `Validate()` można opcjonalnie nadpisać, żeby pilnować poprawnych wartości. Ograniczenia z atrybutów `Min` i `Range` nie chronią zmian z kodu, więc trzeba je powtórzyć w `Validate()`.
 - Parametry kształtu to pola w assecie. Z jednego typu można tworzyć wiele assetów o różnych parametrach.
 - Asset trzyma **współdzielony mesh** (`SharedMesh`):
@@ -33,7 +33,7 @@ Moduł do tworzenia proceduralnych meshy w Unity. Kształt generuje asset (Scrip
   Wymaga to zwykłego pola; właściwości `[field: SerializeField]` nie można przekazać przez `ref`.
 - **Brak eventu zmiany assetu.** Kontrolery sprawdzają `Version`.
 - W edit mode `MarkDirty()` wywołuje `EditorApplication.QueuePlayerLoopUpdate()` (tylko w edytorze), żeby kontrolery dostały aktualizację także wtedy, gdy scena się nie zmieniła.
-- Docelowo `OnValidate` assetu wywołuje tylko `Validate()` i `MarkDirty()`. Event `OnChanged` i natychmiastową przebudowę można usunąć dopiero wtedy, gdy kontroler sam sprawdza wersję.
+- `OnValidate` assetu wywołuje tylko `Validate()` i `MarkDirty()`. Asset nie ma eventu zmiany.
 
 ### 2.2 Komponent `ProceduralMeshController`
 
@@ -162,14 +162,14 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Asset
 
-- [ ] Klasa bazowa `ProceduralMesh`. Częściowo:
-  - [x] abstrakcyjna metoda budująca (obecnie `BuildMesh`),
+- [x] Klasa bazowa `ProceduralMesh`:
+  - [x] abstrakcyjna `BuildMesh(Mesh)`,
   - [x] leniwy `SharedMesh`, przebudowywany tylko po zmianie wersji,
   - [x] `Version` i `MarkDirty()` z `QueuePlayerLoopUpdate()`,
   - [x] `SetValue(ref field, value)`,
-  - [ ] niszczenie współdzielonego mesha w `OnDisable`.
-- [ ] Uprościć `OnValidate` assetu do `Validate()` i `MarkDirty()` oraz usunąć `OnChanged` (razem z odświeżaniem w kontrolerze).
-- [ ] Settery w przykładach przez `SetValue`; w stożku i dysku zwykłe pola zamiast `[field: SerializeField]`; ograniczenia w `Validate()`.
+  - [x] niszczenie współdzielonego mesha w `OnDisable`.
+- [x] `OnValidate` assetu to `Validate()` i `MarkDirty()`; `OnChanged` usunięty.
+- [x] Settery w przykładach przez `SetValue` (drzwi, stożek, dysk); w stożku i dysku zwykłe pola i ograniczenia w `Validate()`.
 - [ ] Podgląd w `ProceduralMeshEditor` i Export Mesh: sprawdzić, czy mają korzystać z `SharedMesh` (obecnie wywołują `BuildMesh` na własnych meshach).
 
 ### Kontroler
@@ -229,7 +229,6 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ## 5. Otwarte pytania
 
-- Nazwa metody budującej: `Build` czy `BuildMesh`?
 - Czy rejestr własności celów zostaje w tej postaci (patrz 2.6)?
 - Czy potrzebny jest osobny wariant budowania dla colliderów (`BuildCollision(Mesh)`), czy uproszczony collider to po prostu inny asset?
 - Czy skinned mesh jest realnym przypadkiem, czy tylko "może kiedyś" (wpływa na sygnaturę metody budującej)?
