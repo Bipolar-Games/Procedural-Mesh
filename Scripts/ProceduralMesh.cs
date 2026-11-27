@@ -6,14 +6,34 @@ namespace Bipolar.ProceduralMeshes
     {
         public event System.Action<ProceduralMesh> OnChanged;
         
+        public int Version { get; private set; }
+
         public abstract void BuildMesh(Mesh mesh);
 
         public virtual void Validate() { }
 
+        public Mesh GetSharedMesh()
+        {
+            if (sharedMesh == null)
+            {
+                sharedMesh = new Mesh
+                {
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+            }
+            BuildMesh(sharedMesh);
+            return sharedMesh;
+        }
+
         protected virtual void OnValidate()
         {
-            Validate(); 
+            Validate();
+            MarkDirty();
             OnChanged?.Invoke(this);
         }
+
+        protected void MarkDirty() => Version++;
+
+        private Mesh sharedMesh;
     }
 }
