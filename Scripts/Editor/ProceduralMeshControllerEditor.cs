@@ -16,7 +16,7 @@ namespace Bipolar.ProceduralMeshes.Editor
             serializedObject.Update();
 
             EditorGUI.BeginChangeCheck();
-            
+
             DrawExpandableProceduralMeshField();
             EditorGUILayout.Space();
 
@@ -38,8 +38,6 @@ namespace Bipolar.ProceduralMeshes.Editor
                 EditorGUILayout.PropertyField(startDetached);
             }
 
-
-
             if (EditorGUI.EndChangeCheck())
                 serializedObject.ApplyModifiedProperties();
         }
@@ -59,8 +57,7 @@ namespace Bipolar.ProceduralMeshes.Editor
                     {
                         if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
                         {
-                            if (meshInnerEditor)
-                                meshInnerEditor.Dispose();
+                            DisposeInnerEditor();
                             meshInnerEditor = (ProceduralMeshEditor)CreateEditor(proceduralMesh);
                         }
                         meshInnerEditor.DrawDefaultInspector();
@@ -72,8 +69,17 @@ namespace Bipolar.ProceduralMeshes.Editor
 
         private void OnDisable()
         {
+            DisposeInnerEditor();
+        }
+
+        private void DisposeInnerEditor()
+        {
             if (meshInnerEditor)
+            {
                 meshInnerEditor.Dispose();
+                DestroyImmediate(meshInnerEditor);
+                meshInnerEditor = null;
+            }
         }
     }
 }

@@ -29,7 +29,7 @@ namespace Bipolar.ProceduralMeshes.Editor
 
             var meshAssetPath = AssetDatabase.GetAssetPath(meshAsset);
             var directoryPath = meshAssetPath.Substring(0, meshAssetPath.LastIndexOf('/'));
-            AssetDatabase.CreateAsset(mesh, $"{directoryPath}/{mesh.name} {System.Guid.NewGuid()}.mesh");
+            AssetDatabase.CreateAsset(mesh, $"{directoryPath}/{mesh.name} {Guid.NewGuid()}.mesh");
             AssetDatabase.SaveAssets();
         }
 
@@ -58,6 +58,7 @@ namespace Bipolar.ProceduralMeshes.Editor
         private void OnDisable()
         {
             Dispose();
+            DestroyImmediate(previewMesh);
             previewMesh = null;
         }
 
