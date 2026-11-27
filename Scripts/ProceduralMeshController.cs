@@ -22,16 +22,14 @@ namespace Bipolar.ProceduralMeshes
             }
         }
 
-        private MeshFilter _meshFilter;
-        public MeshFilter MeshFilter
-        {
-            get
-            {
-                if (_meshFilter == null)
-                    _meshFilter = GetComponent<MeshFilter>();
-                return _meshFilter;
-            }
-        }
+        [SerializeField]
+        private List<MeshFilter> meshFilters = new List<MeshFilter>();
+        public IList<MeshFilter> MeshFilters => meshFilters;
+
+        [SerializeField]
+        private List<MeshCollider> meshCollider = new List<MeshCollider>();
+        public IList<MeshCollider> MeshColliders => meshCollider;
+
 
         private Mesh _mesh;
         protected Mesh Mesh
@@ -59,18 +57,19 @@ namespace Bipolar.ProceduralMeshes
 
         private void Refresh(ProceduralMesh mesh)
         {
-#if UNITY_EDITOR
             if (this == null && source)
             {
                 source.OnChanged -= Refresh;
                 return;
             }
-#endif
+      
             if (enabled && source)
             {
                 source.BuildMesh(Mesh);
                 Mesh.name = source.name + " Generated";
-                MeshFilter.sharedMesh = Mesh;
+                
+                foreach (var meshFilter in meshFilters)
+                    meshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
         }
