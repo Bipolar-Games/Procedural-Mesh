@@ -43,7 +43,7 @@ namespace Bipolar.ProceduralMeshes.Examples
                 return;
             }
 
-            if (proceduralMesh.ProceduralMesh is OneSidedDoorMesh doorParameters)
+            if (proceduralMesh.Source is OneSidedDoorMesh doorParameters)
             {
                 colliders.Clear();
                 GetComponents(colliders);

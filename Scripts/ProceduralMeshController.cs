@@ -1,22 +1,22 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Bipolar.ProceduralMeshes
 {
-    [RequireComponent(typeof(MeshFilter))]
     [AddComponentMenu("Bipolar/Procedural Mesh Controller")]
     public class ProceduralMeshController : MonoBehaviour
     {
         public event System.Action<ProceduralMeshController> OnMeshChanged;
 
         [SerializeField]
-        private ProceduralMesh proceduralMesh;
-        public ProceduralMesh ProceduralMesh
+        private ProceduralMesh source;
+        public ProceduralMesh Source
         {
-            get => proceduralMesh;
+            get => source;
             set
             {
-                bool changed = proceduralMesh != value;
-                proceduralMesh = value;
+                bool changed = source != value;
+                source = value;
                 if (changed)
                     OnMeshChanged?.Invoke(this);
             }
@@ -47,11 +47,11 @@ namespace Bipolar.ProceduralMeshes
         private void OnEnable()
         {
             Subscribe();
-            proceduralMesh.BuildMesh(Mesh);
+            source.BuildMesh(Mesh);
         }
 
         [ContextMenu("Refresh Mesh")]
-        private void Refresh() => Refresh(proceduralMesh);
+        private void Refresh() => Refresh(source);
 
 #if UNITY_EDITOR
         private ProceduralMesh previousMesh;
@@ -60,16 +60,16 @@ namespace Bipolar.ProceduralMeshes
         private void Refresh(ProceduralMesh mesh)
         {
 #if UNITY_EDITOR
-            if (this == null && proceduralMesh)
+            if (this == null && source)
             {
-                proceduralMesh.OnChanged -= Refresh;
+                source.OnChanged -= Refresh;
                 return;
             }
 #endif
-            if (enabled && proceduralMesh)
+            if (enabled && source)
             {
-                proceduralMesh.BuildMesh(Mesh);
-                Mesh.name = proceduralMesh.name + " Generated";
+                source.BuildMesh(Mesh);
+                Mesh.name = source.name + " Generated";
                 MeshFilter.sharedMesh = Mesh;
                 OnMeshChanged?.Invoke(this);
             }
@@ -77,8 +77,8 @@ namespace Bipolar.ProceduralMeshes
 
         private void OnDisable()
         {
-            if (proceduralMesh)
-                proceduralMesh.OnChanged -= Refresh;
+            if (source)
+                source.OnChanged -= Refresh;
         }
 
         private void OnValidate()
@@ -86,7 +86,7 @@ namespace Bipolar.ProceduralMeshes
 #if UNITY_EDITOR
             if (previousMesh)
                 previousMesh.OnChanged -= Refresh;
-            previousMesh = proceduralMesh;
+            previousMesh = source;
 #endif
             Subscribe();
             Refresh();
@@ -94,10 +94,10 @@ namespace Bipolar.ProceduralMeshes
 
         private void Subscribe()
         {
-            if (proceduralMesh)
+            if (source)
             {
-                proceduralMesh.OnChanged -= Refresh;
-                proceduralMesh.OnChanged += Refresh;
+                source.OnChanged -= Refresh;
+                source.OnChanged += Refresh;
             }
         }
     }
