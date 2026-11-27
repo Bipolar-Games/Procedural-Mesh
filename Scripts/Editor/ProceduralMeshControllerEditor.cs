@@ -48,24 +48,24 @@ namespace Bipolar.ProceduralMeshes.Editor
             var proceduralMeshProperty = serializedObject.FindProperty(ProceduralMeshPropertyName);
             var rect = EditorGUILayout.GetControlRect();
             EditorGUI.PropertyField(rect, proceduralMeshProperty);
-            if (proceduralMeshProperty.objectReferenceValue)
+            if (proceduralMeshProperty.objectReferenceValue == null)
+                return;
+
+            proceduralMeshProperty.isExpanded = EditorGUI.Foldout(rect, proceduralMeshProperty.isExpanded, GUIContent.none);
+            if (proceduralMeshProperty.isExpanded == false)
+                return;
+            
+            EditorGUI.indentLevel++;
+            if (proceduralMeshProperty != null && proceduralMeshProperty.objectReferenceValue is ProceduralMesh proceduralMesh)
             {
-                proceduralMeshProperty.isExpanded = EditorGUI.Foldout(rect, proceduralMeshProperty.isExpanded, GUIContent.none);
-                if (proceduralMeshProperty.isExpanded)
+                if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
                 {
-                    EditorGUI.indentLevel++;
-                    if (proceduralMeshProperty != null && proceduralMeshProperty.objectReferenceValue is ProceduralMesh proceduralMesh)
-                    {
-                        if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
-                        {
-                            DisposeInnerEditor();
-                            meshInnerEditor = CreateEditor(proceduralMesh);
-                        }
-                        meshInnerEditor.DrawDefaultInspector();
-                    }
-                    EditorGUI.indentLevel--;
+                    DisposeInnerEditor();
+                    meshInnerEditor = CreateEditor(proceduralMesh);
                 }
+                meshInnerEditor.DrawDefaultInspector();
             }
+            EditorGUI.indentLevel--;
         }
 
         private void OnDisable()
