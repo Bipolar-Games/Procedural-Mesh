@@ -5,7 +5,7 @@ namespace Bipolar.ProceduralMeshes.Editor
     [CustomEditor(typeof(ProceduralMeshController))]
     public class ProceduralMeshControllerEditor : UnityEditor.Editor
     {
-        private const string ProceduralmMeshPropertyName = "proceduralMesh";
+        private const string ProceduralMeshPropertyName = "source";
 
         ProceduralMeshEditor meshInnerEditor;
 
@@ -16,7 +16,7 @@ namespace Bipolar.ProceduralMeshes.Editor
 
             EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
-            var proceduralMeshProperty = serializedObject.FindProperty(ProceduralmMeshPropertyName);
+            var proceduralMeshProperty = serializedObject.FindProperty(ProceduralMeshPropertyName);
             if (proceduralMeshProperty != null && proceduralMeshProperty.objectReferenceValue is ProceduralMesh proceduralMesh)
             {
                 if (meshInnerEditor == null || meshInnerEditor.target != proceduralMesh)
