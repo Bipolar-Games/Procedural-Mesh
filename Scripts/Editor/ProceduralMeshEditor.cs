@@ -14,8 +14,9 @@ namespace Bipolar.ProceduralMeshes.Editor
         {
             var meshAsset = (ProceduralMesh)command.context;
 
-            var mesh = new Mesh();
-            meshAsset.BuildMesh(mesh);
+            // A copy, because the shared mesh is still owned and modified by the ProceduralMesh asset
+            var mesh = Instantiate(meshAsset.SharedMesh);
+            mesh.hideFlags = HideFlags.None;
             mesh.name = meshAsset.name;
 
             var meshAssetPath = AssetDatabase.GetAssetPath(meshAsset);

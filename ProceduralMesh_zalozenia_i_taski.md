@@ -86,7 +86,8 @@ Attach / Detach:
 - `Application.IsPlaying(this)` zamiast `Application.isPlaying`: asset prefaba edytowany w trakcie Play Mode nie należy do działającej gry. Poza grą próba detach daje ostrzeżenie.
 - Detach bez `source` tylko ostrzega i zostawia kontroler jako attached.
 - Pole `startDetached` ustawia się w edytorze. `Awake` przekazuje je do settera tylko dla obiektu w działającej grze: `IsDetached = startDetached && Application.IsPlaying(this);`.
-- Stały kształt zapisany w projekcie: komenda kontekstowa **Export Mesh** na assecie tworzy zwykły asset `Mesh`.
+- Stały kształt zapisany w projekcie: komenda kontekstowa **Export Mesh** na assecie zapisuje kopię `SharedMesh` jako zwykły asset `Mesh`.
+- Podgląd assetu w edytorze pokazuje `SharedMesh`; edytor go nie zmienia i nie niszczy.
 
 ### 2.4 Odświeżanie
 
@@ -170,7 +171,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
   - [x] niszczenie współdzielonego mesha w `OnDisable`.
 - [x] `OnValidate` assetu to `Validate()` i `MarkDirty()`; `OnChanged` usunięty.
 - [x] Settery w przykładach przez `SetValue` (drzwi, stożek, dysk); w stożku i dysku zwykłe pola i ograniczenia w `Validate()`.
-- [ ] Podgląd w `ProceduralMeshEditor` i Export Mesh: sprawdzić, czy mają korzystać z `SharedMesh` (obecnie wywołują `BuildMesh` na własnych meshach).
+- [x] Podgląd w `ProceduralMeshEditor` pokazuje `SharedMesh`, a Export Mesh zapisuje jego kopię.
 
 ### Kontroler
 
@@ -202,7 +203,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Edytor
 
-- [x] Menu kontekstowe assetu **Export Mesh** (obecnie `new Mesh()` i `BuildMesh`, unikalna ścieżka z GUID).
+- [x] Menu kontekstowe assetu **Export Mesh** (`Instantiate(SharedMesh)`, `hideFlags = None`, unikalna ścieżka z GUID).
 
 ### Testy w Unity
 
