@@ -30,6 +30,7 @@ namespace Bipolar.ProceduralMeshes
         public IList<MeshCollider> MeshColliders => meshColliders;
 
         [SerializeField]
+        [Tooltip("Detaches the mesh in Awake")]
         private bool startDetached;
 
         [Header("States")]
@@ -60,7 +61,6 @@ namespace Bipolar.ProceduralMeshes
             meshCollider => meshCollider.sharedMesh,
             (meshCollider, mesh) =>
             {
-                // A collider doesn't notice that the geometry of its mesh changed, unless the mesh is assigned again
                 meshCollider.sharedMesh = null;
                 meshCollider.sharedMesh = mesh;
             });

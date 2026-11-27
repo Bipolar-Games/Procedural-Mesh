@@ -182,7 +182,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] `Detach()` / `Attach()`: tworzenie i niszczenie własnego mesha, obsługa braku `source`.
 - [x] `IsDetached = IsDetached;` w `OnValidate`.
 - [x] `startDetached` przez setter w `Awake`.
-- [ ] Tooltip dla `startDetached` ("odpala Detach po wejściu w Play Mode").
+- [x] Tooltip dla `startDetached` ("odpala Detach po wejściu w Play Mode").
 - [x] Sprzątanie własnego mesha w `OnDestroy`.
 - [x] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
 - [x] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha.
