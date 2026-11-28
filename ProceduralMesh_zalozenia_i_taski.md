@@ -178,7 +178,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] `Detach()` / `Attach()`: tworzenie i niszczenie własnego mesha, obsługa braku `source`.
 - [x] `IsDetached = IsDetached;` w `OnValidate`.
 - [x] Jedno pole `isDetached` zamiast `startDetached` i `isDetached`; etykieta i tooltip zależne od trybu.
-- [ ] Test po połączeniu pól: Start Detached w edit mode, przełączanie w grze, aktywacja nieaktywnego obiektu po `IsDetached = true`.
+- [x] Test po połączeniu pól: Start Detached w edit mode, przełączanie w grze, aktywacja nieaktywnego obiektu po `IsDetached = true`.
 - [x] Sprzątanie własnego mesha w `OnDestroy`.
 - [x] Jedna synchronizacja celów: filtry w `LateUpdate`, collidery w `FixedUpdate` (w edit mode w `LateUpdate`).
 - [x] `OnEnable` / `OnDisable`: przypisanie i zdejmowanie mesha.
@@ -206,7 +206,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 - [x] Attach po detach: powrót do współdzielonego mesha, własny mesh zniszczony.
 - [x] Wyłączenie i włączenie komponentu oraz obiektu (pooling) w obu stanach.
 - [x] Usunięcie celu z listy z inspektora i z kodu.
-- [ ] Dwa kontrolery na tym samym `MeshFilter` lub `MeshCollider`: komunikat błędu, brak nadpisywania, przejęcie po zwolnieniu.
+- [x] Dwa kontrolery na tym samym `MeshFilter` lub `MeshCollider`: komunikat błędu, brak nadpisywania, przejęcie po zwolnieniu.
 - [ ] Po zmianie na `ICollection<T>`: ponownie sprawdzić usuwanie celu z inspektora z Undo, dodawanie i usuwanie z kodu oraz Reset komponentu.
 
 ### Opcjonalne / później
