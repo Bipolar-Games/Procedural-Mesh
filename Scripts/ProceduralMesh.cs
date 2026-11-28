@@ -58,7 +58,7 @@ namespace Bipolar.ProceduralMeshes
             BuildMesh(sharedMesh);
         }
 
-        private void OnDisable()
+        protected virtual void OnDisable()
         {
             if (sharedMesh)
                 DestroyImmediate(sharedMesh);

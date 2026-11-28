@@ -64,8 +64,7 @@ Zasady dla autora kształtu:
 - `SetValue` wymaga zwykłego pola; właściwości `[field: SerializeField]` nie da się przekazać przez `ref`.
 - Jeśli zmieniasz dane inaczej niż przez `SetValue` (np. element tablicy), wywołaj `MarkDirty()`. Bez tego kształt się nie zmieni.
 - `[Min]` i `[Range]` działają tylko w inspektorze. Ograniczenia dla zmian z kodu wpisz w `Validate()`.
-- Nadpisując `OnValidate`, wywołaj `base.OnValidate()`.
-- **Nie deklaruj w swojej klasie `OnDisable`.** Zasłoniłoby metodę bazową, która niszczy współdzielony mesh.
+- Nadpisując `OnValidate` lub `OnDisable`, użyj `override` i wywołaj metodę bazową. `base.OnDisable()` niszczy współdzielony mesh.
 
 ## Działanie kontrolera
 
