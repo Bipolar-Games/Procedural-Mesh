@@ -145,7 +145,7 @@ private void RefreshView(ProceduralMeshController changedController)
 | `Refresh()` | natychmiastowa aktualizacja; nic nie robi przy wyłączonym kontrolerze |
 | `OnMeshChanged` | powiadomienie o zmianie `CurrentMesh` |
 
-W edytorze asset ma podgląd mesha, a w menu kontekstowym **Export Mesh**, które obok niego zapisuje kopię jako zwykły asset `Mesh`.
+W edytorze asset ma podgląd mesha, a w menu kontekstowym **Export Mesh**, które obok niego zapisuje kopię jako zwykły asset `Mesh`. Najpierw w oknie Project można zmienić proponowaną nazwę: **Enter** tworzy asset, **Esc** anuluje eksport.
 
 ## Czego nie robić
 

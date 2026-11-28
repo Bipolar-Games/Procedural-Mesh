@@ -193,7 +193,7 @@ Zaznaczone `[x]` oznacza, że rzecz jest w kodzie. Nie oznacza, że została prz
 
 ### Edytor
 
-- [x] Menu kontekstowe assetu **Export Mesh** (`Instantiate(SharedMesh)`, `hideFlags = None`, unikalna ścieżka z GUID).
+- [x] Menu kontekstowe assetu **Export Mesh** (`Instantiate(SharedMesh)`, `hideFlags = None`, nazwa z `AssetDatabase.GenerateUniqueAssetPath` i zmiana nazwy przed utworzeniem assetu; do przetestowania w Unity).
 
 ### Testy w Unity
 

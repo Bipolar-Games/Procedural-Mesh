@@ -21,8 +21,11 @@ namespace Bipolar.ProceduralMeshes.Editor
 
             var meshAssetPath = AssetDatabase.GetAssetPath(meshAsset);
             var directoryPath = meshAssetPath.Substring(0, meshAssetPath.LastIndexOf('/'));
-            AssetDatabase.CreateAsset(mesh, $"{directoryPath}/{mesh.name} {Guid.NewGuid()}.mesh");
-            AssetDatabase.SaveAssets();
+            string exportPath = AssetDatabase.GenerateUniqueAssetPath($"{directoryPath}/{mesh.name}.mesh");
+
+            // Creates the asset after the user confirms its name in the Project window
+            EditorUtility.FocusProjectWindow();
+            ProjectWindowUtil.CreateAsset(mesh, exportPath);
         }
 
         public override bool HasPreviewGUI() => true;
